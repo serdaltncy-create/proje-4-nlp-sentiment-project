@@ -20,7 +20,7 @@ def main() -> None:
     )
     st.title("AI destekli müşteri yorum analizi")
     st.write(
-        "Yorumunuzu bu bilgisayarda çalışan DistilBERT modeliyle analiz edin."
+        "Yorumunuzu, uygulamanın çalıştığı makinedeki DistilBERT modeliyle analiz edin."
     )
 
     with st.form("sentiment_form"):
@@ -68,7 +68,7 @@ def main() -> None:
         )
 
     st.caption(
-        "Model ilk kullanımda indirilir; yorum analizi bu bilgisayarda yapılır. "
+        "Model ilk kullanımda indirilir; analiz uygulamanın çalıştığı makinede yapılır. "
         "Yorumlar uzaktaki bir analiz API'sine gönderilmez veya burada saklanmaz. "
         "Kritik kararlar için insan değerlendirmesi gerekir."
     )
