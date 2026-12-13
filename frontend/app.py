@@ -1,11 +1,6 @@
-import os
-
-import requests
 import streamlit as st
-from dotenv import load_dotenv
-from streamlit.errors import StreamlitSecretNotFoundError
 
-load_dotenv()
+from sentiment_model import AnalysisResult, analyze_text, get_classifier
 
 SENTIMENT_LABELS = {
     "positive": "Pozitif",
@@ -13,12 +8,9 @@ SENTIMENT_LABELS = {
 }
 
 
-def get_setting(name: str, default: str = "") -> str:
-    try:
-        value = st.secrets.get(name)
-    except (FileNotFoundError, StreamlitSecretNotFoundError):
-        value = None
-    return str(value or os.getenv(name, default))
+@st.cache_resource
+def load_model():
+    return get_classifier()
 
 
 def main() -> None:
@@ -28,8 +20,7 @@ def main() -> None:
     )
     st.title("AI destekli müşteri yorum analizi")
     st.write(
-        "Bir müşteri yorumunu girin; yapay zekâ yorumun duygu durumunu "
-        "ve model güven skorlarını analiz etsin."
+        "Yorumunuzu bu bilgisayarda çalışan DistilBERT modeliyle analiz edin."
     )
 
     with st.form("sentiment_form"):
@@ -49,40 +40,12 @@ def main() -> None:
             st.warning("Lütfen analiz edilecek bir müşteri yorumu girin.")
             st.stop()
 
-        api_url = get_setting("BACKEND_URL", "http://localhost:8000").rstrip("/")
-        api_key = get_setting("API_KEY")
-        if not api_key:
-            st.error(
-                "API anahtarı ayarlı değil. Yerelde .env dosyasına, "
-                "Streamlit Cloud'da uygulama Secrets bölümüne API_KEY ekleyin."
+        with st.spinner("Model yükleniyor ve yorum analiz ediliyor..."):
+            result: AnalysisResult = analyze_text(
+                review.strip(),
+                classifier=load_model(),
             )
-            st.stop()
 
-        try:
-            response = requests.post(
-                f"{api_url}/analyze",
-                json={"text": review.strip()},
-                headers={"X-API-Key": api_key},
-                timeout=(5, 180),
-            )
-        except requests.RequestException:
-            st.error(
-                "Analiz servisine ulaşılamadı. Backend adresini ve servis "
-                "durumunu kontrol edin."
-            )
-            st.stop()
-
-        if response.status_code == 401:
-            st.error("API anahtarı geçersiz. Backend ve arayüz ayarlarını kontrol edin.")
-            st.stop()
-        if response.status_code == 503:
-            st.error("Backend API anahtarı yapılandırılmamış.")
-            st.stop()
-        if not response.ok:
-            st.error(f"Analiz isteği başarısız oldu (HTTP {response.status_code}).")
-            st.stop()
-
-        result = response.json()
         sentiment = result["sentiment"]
         label = SENTIMENT_LABELS.get(sentiment, sentiment.title())
         if sentiment == "positive":
@@ -105,8 +68,9 @@ def main() -> None:
         )
 
     st.caption(
-        "Yorumlar bu uygulamada saklanmaz. Model çıktıları otomatik tahmindir; "
-        "kritik kararlar için insan değerlendirmesi gerekir."
+        "Model ilk kullanımda indirilir; yorum analizi bu bilgisayarda yapılır. "
+        "Yorumlar uzaktaki bir analiz API'sine gönderilmez veya burada saklanmaz. "
+        "Kritik kararlar için insan değerlendirmesi gerekir."
     )
 
 
