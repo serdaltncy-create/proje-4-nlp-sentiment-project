@@ -1,37 +1,21 @@
 import hmac
 import os
-import threading
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, Literal
+from typing import Annotated
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
-from transformers import pipeline
+
+from sentiment_model import (
+    Sentiment,
+    analyze_text,
+    normalize_predictions,
+)
 
 load_dotenv()
-
-MODEL_NAME = "azizbarank/distilbert-base-turkish-cased-sentiment"
-Sentiment = Literal["positive", "negative"]
-EXPECTED_SENTIMENTS: tuple[Sentiment, ...] = ("positive", "negative")
-MODEL_LABELS = {"label_0": "negative", "label_1": "positive"}
-_model_lock = threading.Lock()
-_classifier: Any | None = None
-
-
-def get_classifier() -> Any:
-    global _classifier
-    if _classifier is None:
-        with _model_lock:
-            if _classifier is None:
-                _classifier = pipeline(
-                    "text-classification",
-                    model=MODEL_NAME,
-                    device=-1,
-                )
-    return _classifier
 
 
 def verify_api_key(
@@ -85,35 +69,6 @@ class AnalysisResponse(BaseModel):
     scores: dict[Sentiment, float]
 
 
-def normalize_predictions(
-    predictions: list[dict[str, Any]],
-) -> dict[Sentiment, float]:
-    raw_scores = {}
-    for prediction in predictions:
-        raw_label = prediction["label"].strip().lower()
-        label = MODEL_LABELS.get(raw_label, raw_label)
-        raw_scores[label] = float(prediction["score"])
-
-    if set(raw_scores) != set(EXPECTED_SENTIMENTS):
-        raise RuntimeError(
-            f"Model beklenmeyen duygu etiketleri döndürdü: {sorted(raw_scores)}"
-        )
-    return {label: raw_scores[label] for label in EXPECTED_SENTIMENTS}
-
-
-def analyze_text(text: str) -> AnalysisResponse:
-    predictions = get_classifier()(text, top_k=None, truncation=True, max_length=512)
-    if predictions and isinstance(predictions[0], list):
-        predictions = predictions[0]
-    scores = normalize_predictions(predictions)
-    sentiment = max(scores, key=lambda label: scores[label])
-    return AnalysisResponse(
-        sentiment=sentiment,
-        confidence=scores[sentiment],
-        scores=scores,
-    )
-
-
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -125,4 +80,5 @@ def health() -> dict[str, str]:
     dependencies=[Depends(verify_api_key)],
 )
 async def analyze(request: AnalysisRequest) -> AnalysisResponse:
-    return await run_in_threadpool(analyze_text, request.text.strip())
+    result = await run_in_threadpool(analyze_text, request.text.strip())
+    return AnalysisResponse(**result)
