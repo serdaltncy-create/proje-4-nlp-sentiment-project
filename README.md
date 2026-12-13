@@ -1,7 +1,7 @@
 # AI destekli müşteri yorum analizi
 
-Streamlit arayüzü, Türkçe üzerinde fine-tune edilmiş DistilBERT modelini bu
-bilgisayarda yükleyip çalıştırır. Yorumlar bir FastAPI servisine veya başka bir
+Streamlit arayüzü, Türkçe üzerinde fine-tune edilmiş DistilBERT modelini
+uygulamanın çalıştığı makinede yükleyip çalıştırır. Yorumlar bir FastAPI servisine veya başka bir
 uzak analiz API'sine gönderilmez; API anahtarı gerekmez.
 
 Kullanılan model:
@@ -35,9 +35,18 @@ python -m pip install -r requirements.txt
 python -m streamlit run streamlit_app.py
 ```
 
-İlk analizde model dosyaları indirilir ve bilgisayarın belleğine yüklenir.
-İndirme tamamlandıktan sonra yorum analizi yerel modelle yapılır; çalışan bir
-API sunucusu veya API anahtarı gerekmez.
+İlk analizde model dosyaları indirilir ve uygulamanın çalıştığı makinenin
+belleğine yüklenir. İndirme tamamlandıktan sonra yorum analizi yerel modelle
+yapılır; çalışan bir API sunucusu veya API anahtarı gerekmez.
+
+## Streamlit Community Cloud
+
+GitHub deposundaki `main` dalını ve `streamlit_app.py` giriş dosyasını
+seçerek uygulamayı Streamlit Community Cloud'da paylaşabilirsiniz. API
+sunucusu veya Secrets içindeki `API_KEY` gerekmez. Bulutta çalıştırıldığında
+model Streamlit sunucusunda, yerel çalıştırıldığında kendi bilgisayarınızda
+çalışır. İlk analizde model ağırlıkları indirilir; kullanılabilir bellek
+barındırma ortamına bağlıdır.
 
 Testleri çalıştırmak için:
 

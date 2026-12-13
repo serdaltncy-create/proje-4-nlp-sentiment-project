@@ -1,8 +1,6 @@
 import threading
 from typing import Any, Literal, TypedDict
 
-from transformers import pipeline
-
 MODEL_NAME = "azizbarank/distilbert-base-turkish-cased-sentiment"
 Sentiment = Literal["positive", "negative"]
 EXPECTED_SENTIMENTS: tuple[Sentiment, ...] = ("positive", "negative")
@@ -23,6 +21,8 @@ def get_classifier() -> Any:
     if _classifier is None:
         with _model_lock:
             if _classifier is None:
+                from transformers import pipeline
+
                 _classifier = pipeline(
                     "text-classification",
                     model=MODEL_NAME,
